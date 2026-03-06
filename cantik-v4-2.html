@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Untuk Kamu 💕</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Raleway:wght@100;200;300&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a0d12;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    font-family: 'Press Start 2P', cursive;
+  }
+
+  canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+  }
+
+  #overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  #word {
+    font-family: 'Press Start 2P', cursive;
+    font-size: clamp(32px, 8vw, 90px);
+    color: #f4a7b9;
+    text-align: center;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(.34,1.3,.64,1);
+    padding: 0 24px;
+    line-height: 1.4;
+    -webkit-text-stroke: 2px #c2748a;
+    text-shadow:
+      4px 4px 0px #9b4f63,
+      8px 8px 0px rgba(0,0,0,0.25);
+  }
+
+  #word.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  #word.count {
+    font-family: 'Press Start 2P', cursive;
+    font-size: clamp(60px, 16vw, 140px);
+    color: #e8a0b0;
+    -webkit-text-stroke: 3px #c2748a;
+    text-shadow:
+      5px 5px 0px #9b4f63,
+      10px 10px 0px rgba(0,0,0,0.2);
+    letter-spacing: 0.05em;
+  }
+
+  #word.heart-mode {
+    font-size: clamp(90px, 22vw, 200px);
+    animation: heartPulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes heartPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  /* music pill */
+  #musicPill {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(194,116,138,0.12);
+    border: 1px solid rgba(194,116,138,0.25);
+    border-radius: 999px;
+    padding: 8px 18px;
+    backdrop-filter: blur(12px);
+    pointer-events: all;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.6s ease, background 0.3s;
+    animation: fadeInPill 1s ease 1.5s forwards;
+  }
+  #musicPill:hover { background: rgba(194,116,138,0.22); }
+
+  @keyframes fadeInPill {
+    to { opacity: 1; }
+  }
+
+  #musicPill .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #c2748a;
+    animation: blink 1.2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  #musicPill .label {
+    font-family: 'Raleway', sans-serif;
+    font-weight: 300;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: rgba(255,180,210,0.85);
+    text-transform: uppercase;
+  }
+
+  /* bars equalizer */
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+  }
+  .bars span {
+    display: block;
+    width: 3px;
+    background: #c2748a;
+    border-radius: 2px;
+    animation: barAnim 0.8s ease-in-out infinite alternate;
+  }
+  .bars span:nth-child(1) { animation-delay: 0s;    animation-duration: 0.7s; }
+  .bars span:nth-child(2) { animation-delay: 0.15s; animation-duration: 0.9s; }
+  .bars span:nth-child(3) { animation-delay: 0.3s;  animation-duration: 0.6s; }
+  .bars span:nth-child(4) { animation-delay: 0.1s;  animation-duration: 1.0s; }
+
+  @keyframes barAnim {
+    from { height: 3px; }
+    to   { height: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="overlay">
+  <div id="word"></div>
+</div>
+
+<div id="musicPill">
+  <div class="dot"></div>
+  <div class="label">sstt — sore</div>
+  <div class="bars">
+    <span></span><span></span><span></span><span></span>
+  </div>
+</div>
+
+<!-- Audio from Catbox -->
+<audio id="audio" loop preload="auto">
+  <source src="https://files.catbox.moe/ymcy8h.mp4" type="audio/mp4">
+</audio>
+
+<script>
+// ── AUTO PLAY AUDIO ──────────────────────────────────────────
+const audio = document.getElementById('audio');
+audio.volume = 0.75;
+
+function tryPlay() {
+  audio.play().catch(() => {
+    document.addEventListener('click', () => audio.play(), { once: true });
+    document.addEventListener('touchstart', () => audio.play(), { once: true });
+  });
+}
+tryPlay();
+
+document.getElementById('musicPill').addEventListener('click', () => {
+  if (audio.paused) { audio.play(); }
+  else { audio.pause(); }
+});
+
+// ── LED BOX RAIN ─────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+
+const BOX  = 10;   // box size px
+const GAP  = 3;    // gap between boxes
+const STEP = BOX + GAP;
+
+let cols, streams;
+
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  cols = Math.floor(canvas.width / STEP);
+  initStreams();
+}
+
+function initStreams() {
+  streams = Array.from({ length: cols }, (_, i) => ({
+    x: i * STEP,
+    y: Math.random() * -canvas.height,
+    speed: 1.5 + Math.random() * 3.5,
+    length: 8 + Math.floor(Math.random() * 18),
+    opacity: 0.4 + Math.random() * 0.6,
+  }));
+}
+
+resize();
+window.addEventListener('resize', resize);
+
+// pink palette - calm & soft
+const PINKS = [
+  [194, 116, 138],
+  [218, 152, 168],
+  [176,  96, 120],
+  [232, 180, 195],
+  [155,  79, 105],
+  [210, 140, 160],
+];
+
+function drawLED() {
+  // fade trail
+  ctx.fillStyle = 'rgba(26, 13, 18, 0.18)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let s of streams) {
+    const totalLen = s.length * STEP;
+
+    for (let j = 0; j < s.length; j++) {
+      const gy = s.y - j * STEP;
+      if (gy < -STEP || gy > canvas.height + STEP) continue;
+
+      // fade: head bright, tail dark
+      const t = 1 - j / s.length;
+      const [r, g, b] = PINKS[Math.floor(Math.random() * PINKS.length)];
+      const alpha = t * t * s.opacity;
+
+      // rounded LED box
+      const rx = s.x + 1;
+      const ry = gy;
+      const rr = 2; // corner radius
+
+      ctx.beginPath();
+      ctx.moveTo(rx + rr, ry);
+      ctx.lineTo(rx + BOX - rr, ry);
+      ctx.quadraticCurveTo(rx + BOX, ry, rx + BOX, ry + rr);
+      ctx.lineTo(rx + BOX, ry + BOX - rr);
+      ctx.quadraticCurveTo(rx + BOX, ry + BOX, rx + BOX - rr, ry + BOX);
+      ctx.lineTo(rx + rr, ry + BOX);
+      ctx.quadraticCurveTo(rx, ry + BOX, rx, ry + BOX - rr);
+      ctx.lineTo(rx, ry + rr);
+      ctx.quadraticCurveTo(rx, ry, rx + rr, ry);
+      ctx.closePath();
+
+      ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+      ctx.fill();
+
+      // glow on head box
+      if (j === 0) {
+        ctx.shadowColor = `rgba(${r},${g},${b},0.9)`;
+        ctx.shadowBlur  = 14;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // advance
+    s.y += s.speed;
+
+    // reset
+    if (s.y - s.length * STEP > canvas.height) {
+      s.y      = -STEP;
+      s.speed  = 1.5 + Math.random() * 3.5;
+      s.length = 8 + Math.floor(Math.random() * 18);
+      s.opacity= 0.4 + Math.random() * 0.6;
+    }
+  }
+}
+
+setInterval(drawLED, 30);
+
+// ── SEQUENCE ─────────────────────────────────────────────────
+const wordEl = document.getElementById('word');
+
+const SEQ = [
+  { text: '3',        count: true,  dur: 850  },
+  { text: '2',        count: true,  dur: 850  },
+  { text: '1',        count: true,  dur: 850  },
+  { text: 'JANGAN',   dur: 1300 },
+  { text: 'CEMBERUT', dur: 1300 },
+  { text: 'TERUS',    dur: 1300 },
+  { text: 'YAH',      dur: 1200 },
+  { text: 'CANTIK',   dur: 1500 },
+  { text: '🩷',        heart: true, dur: 2800 },
+];
+
+let idx = 0;
+
+function showNext() {
+  const s = SEQ[idx % SEQ.length];
+
+  wordEl.classList.remove('show', 'count', 'heart-mode');
+
+  setTimeout(() => {
+    wordEl.textContent = s.text;
+    if (s.count) wordEl.classList.add('count');
+    if (s.heart) wordEl.classList.add('heart-mode');
+    wordEl.classList.add('show');
+
+    idx++;
+    setTimeout(showNext, s.dur);
+  }, 300);
+}
+
+setTimeout(showNext, 700);
+</script>
+</body>
+</html>
